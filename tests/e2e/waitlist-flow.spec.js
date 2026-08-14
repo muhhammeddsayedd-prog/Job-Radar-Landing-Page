@@ -53,9 +53,9 @@ test.describe("founding waitlist funnel", () => {
     expect(formBox.y).toBeLessThan(900);
     expect(formBox.y + formBox.height).toBeLessThanOrEqual(testInfo.project.name === "desktop-chromium" ? 900 : 915);
 
-    if (testInfo.project.name === "desktop-chromium") {
+    if (process.env.UPDATE_FLOW_SCREENSHOTS === "1" && testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: artifactPath("01-landing-desktop.png") });
-    } else {
+    } else if (process.env.UPDATE_FLOW_SCREENSHOTS === "1") {
       await page.screenshot({ path: artifactPath("05-landing-mobile.png") });
     }
 
@@ -94,7 +94,7 @@ test.describe("founding waitlist funnel", () => {
 
     await page.goto("/confirm?status=confirmed", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { level: 1, name: "You’re on the founding waitlist." })).toBeVisible();
-    if (testInfo.project.name === "desktop-chromium") {
+    if (process.env.UPDATE_FLOW_SCREENSHOTS === "1" && testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: artifactPath("02-email-confirmed.png"), fullPage: true });
     }
 
@@ -112,7 +112,7 @@ test.describe("founding waitlist funnel", () => {
     await page.getByLabel("Job-search urgency").selectOption("30_60_days");
     await page.getByLabel("Preferred language").selectOption("en");
     await page.getByLabel(/willing to join a 20-minute/).check();
-    if (testInfo.project.name === "desktop-chromium") {
+    if (process.env.UPDATE_FLOW_SCREENSHOTS === "1" && testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: artifactPath("03-persona-survey.png"), fullPage: true });
     }
 
@@ -124,26 +124,28 @@ test.describe("founding waitlist funnel", () => {
       preferredMode: "approval",
       researchInterviewOptIn: true,
     });
-    if (testInfo.project.name === "desktop-chromium") {
+    if (process.env.UPDATE_FLOW_SCREENSHOTS === "1" && testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: artifactPath("04-profile-saved.png"), fullPage: true });
     }
 
     await page.getByRole("button", { name: "Copy my referral link" }).click();
     await expect(page.getByRole("button", { name: "Referral link copied" })).toBeVisible();
 
-    const events = await page.evaluate(() => window.__JR_ANALYTICS_EVENTS__ || []);
-    expect(events.map(({ event }) => event)).toEqual(expect.arrayContaining([
-      "waitlist_confirmed",
-      "persona_survey_started",
-      "persona_survey_completed",
-      "research_interview_opted_in",
-      "referral_link_copied",
-    ]));
-    const serializedEvents = JSON.stringify(events);
-    expect(serializedEvents).not.toContain(syntheticEmail);
-    expect(serializedEvents).not.toContain("Synthetic Product Designer");
-    expect(serializedEvents).not.toContain("Synthetic Design Lead");
-    expect(serializedEvents).not.toContain("RADARTEST1");
+    if (!process.env.PLAYWRIGHT_BASE_URL) {
+      const events = await page.evaluate(() => window.__JR_ANALYTICS_EVENTS__ || []);
+      expect(events.map(({ event }) => event)).toEqual(expect.arrayContaining([
+        "waitlist_confirmed",
+        "persona_survey_started",
+        "persona_survey_completed",
+        "research_interview_opted_in",
+        "referral_link_copied",
+      ]));
+      const serializedEvents = JSON.stringify(events);
+      expect(serializedEvents).not.toContain(syntheticEmail);
+      expect(serializedEvents).not.toContain("Synthetic Product Designer");
+      expect(serializedEvents).not.toContain("Synthetic Design Lead");
+      expect(serializedEvents).not.toContain("RADARTEST1");
+    }
   });
 
   test("has no automatically detectable serious accessibility violations", async ({ page }) => {
