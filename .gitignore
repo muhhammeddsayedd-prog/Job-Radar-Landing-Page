@@ -1,0 +1,18 @@
+node_modules
+dist
+.vite
+*.log
+
+.vercel
+.env*
+!.env.example
+.agents/
+.codex/
+.impeccable/
+.tmp/
+.artifacts/
+playwright-report/
+test-results/
+Screenshots/
+ChatGPT Image*.png
+skills-lock.json
